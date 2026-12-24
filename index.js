@@ -11,6 +11,7 @@ const publicRepositoryAndBranch = core.getInput('publicRepositoryAndBranch') || 
 const octokit = github.getOctokit(actionToken)
 const owner = github.context.payload.repository.owner.login
 const repo = github.context.payload.repository.name
+const isPrivateRepo = github.context.payload.repository.private === true
 
 async function updatePackage () {
   try {
@@ -48,6 +49,11 @@ async function updatePackage () {
     const version = manifestFileData.version
     console.debug(version)
 
+    // The Foundry package id comes from the manifest, because the GitHub repo name
+    // can differ from it. Foundry rejects the wrong id with a 403.
+    const packageId = manifestFileData.id || repo
+    console.debug(packageId)
+
     const compatibilityMaxFromManifest = manifestFileData.compatibility?.maximum
     console.debug(compatibilityMaxFromManifest)
 
@@ -57,8 +63,11 @@ async function updatePackage () {
     const compatibilityVerifiedFromManifest = manifestFileData.compatibility?.verified
     console.debug(compatibilityVerifiedFromManifest)
 
-    let releaseNotesUrl = `https://github.com/${owner}/${repo}/releases/tag/v${version}`
-    if (manifestFileName === 'module.json') {
+    // Release notes normally live on the GitHub release. A private repo's release
+    // page is a 404 for users, so private modules link to the copy of their notes
+    // in the public content repo instead.
+    let releaseNotesUrl = latestRelease.data.html_url
+    if (manifestFileName === 'module.json' && isPrivateRepo) {
       const [contentOwner, contentRepo, ...contentBranch] = publicRepositoryAndBranch.split('/')
       releaseNotesUrl = `https://github.com/${contentOwner}/${contentRepo}/blob/${contentBranch.join('/')}/${repo}/v${version}/RELEASE_NOTES.md`
     }
@@ -93,7 +102,7 @@ async function updatePackage () {
       },
       method: 'POST',
       body: JSON.stringify({
-        id: repo,
+        id: packageId,
         'dry-run': dryRunBoolean,
         release: {
           version,

@@ -48,7 +48,9 @@ It should be added as a GitHub secret to the repo running this action.
 
 For `dryRun` - this is an indicator to the Foundry website that this is a dry run and not to actually update.
 
-This action expects the slug of the GitHub repo to match the package name on the Foundry Website.
+The package is identified on the Foundry website by the `id` in the released manifest. If the manifest has no `id`, the GitHub repo name is used.
+
+The release notes link points to the GitHub release. For a module in a private repo, it points to `<repo>/v<version>/RELEASE_NOTES.md` in the public content repo set by `publicRepositoryAndBranch`.
 
 API Docs are here: https://foundryvtt.com/article/package-release-api/
 
